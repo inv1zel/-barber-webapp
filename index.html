@@ -22,7 +22,7 @@
   .opt small{display:block;color:var(--muted);font-size:13px}
   .opt b{font-weight:700;white-space:nowrap}
   .opt.on{color:var(--brass)}
-  .opt.on::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--brass);margin-right:-6px;position:relative;left:-10px}
+  .opt{position:relative}.opt.on::before{content:"";position:absolute;left:-8px;top:50%;width:6px;height:6px;margin-top:-3px;border-radius:50%;background:var(--brass)}
   .masters{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
   .m{background:var(--panel);border:1.5px solid transparent;border-radius:14px;padding:12px 6px;text-align:center;color:inherit;font:inherit;cursor:pointer}
   .m .ava{width:48px;height:48px;border-radius:50%;margin:0 auto 6px;display:grid;place-items:center;font:700 18px Unbounded;background:var(--line);color:var(--brass)}
@@ -47,7 +47,7 @@
 <body>
 <header>
   <div class="pole" aria-hidden="true"></div>
-  <div><h1>Бритва & Ко</h1><p>Marszałkowska 1 · каждый день 10–20</p></div>
+  <div><h1>Бритва & Ко</h1><p>ул. Покровка, 98 · каждый день 10–20</p></div>
 </header>
 
 <h2>Услуга</h2>
@@ -72,13 +72,13 @@ tg.ready(); tg.expand();
 tg.setHeaderColor('#14231E'); tg.setBackgroundColor('#14231E');
 
 const SERVICES = [
-  {name:'Мужская стрижка', dur:'45 мин', price:90},
-  {name:'Стрижка + борода', dur:'75 мин', price:140},
-  {name:'Оформление бороды', dur:'30 мин', price:60},
-  {name:'Королевское бритьё', dur:'40 мин', price:80},
-  {name:'Детская стрижка', dur:'30 мин', price:60},
+  {name:'Мужская стрижка', dur:'45 мин', price:1800},
+  {name:'Стрижка + борода', dur:'75 мин', price:2800},
+  {name:'Оформление бороды', dur:'30 мин', price:1200},
+  {name:'Королевское бритьё', dur:'40 мин', price:1500},
+  {name:'Детская стрижка', dur:'30 мин', price:1200},
 ];
-const MASTERS = [{name:'Артём', exp:'8 лет'},{name:'Влад', exp:'5 лет'},{name:'Марек', exp:'3 года'}];
+const MASTERS = [{name:'Артём', exp:'стаж 8 лет'},{name:'Влад', exp:'стаж 5 лет'},{name:'Марек', exp:'стаж 3 года'}];
 const HOURS = ['10:00','11:00','12:00','13:00','14:00','15:00','16:00','17:00','18:00','19:00'];
 
 let busy = [];
@@ -93,7 +93,7 @@ function pick(container, el){ container.querySelectorAll('.on').forEach(x=>x.cla
 
 SERVICES.forEach(s=>{
   const b = document.createElement('button'); b.className='opt';
-  b.innerHTML = `<span>${s.name}<small>${s.dur}</small></span><b>${s.price} zł</b>`;
+  b.innerHTML = `<span>${s.name}<small>${s.dur}</small></span><b>${s.price.toLocaleString('ru-RU')} ₽</b>`;
   b.onclick = ()=>{ pick($('services'),b); st.service=s; show('s-master'); update(); };
   $('services').append(b);
 });
@@ -133,7 +133,7 @@ function update(){
   const ok = st.service && st.master && st.date && st.time &&
              $('name').value.trim().length>1 && $('phone').value.replace(/\D/g,'').length>=9;
   if(st.service){
-    tg.MainButton.setParams({text: ok ? `Записаться · ${st.service.price} zł` : 'Заполни все шаги', color:'#C9A45C', text_color:'#14231E'});
+    tg.MainButton.setParams({text: ok ? `Записаться · ${st.service.price.toLocaleString('ru-RU')} ₽` : 'Заполни все шаги', color:'#C9A45C', text_color:'#14231E'});
     tg.MainButton.show();
     ok ? tg.MainButton.enable() : tg.MainButton.disable();
   }
