@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Бритва & Ко — запись</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Manrope:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#14231E;--panel:#1C3029;--line:#2C463C;--brass:#C9A45C;--paper:#EDE6D6;--muted:#9FB3A8;--red:#8E3B32}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--paper);font:15px/1.5 Manrope,system-ui,sans-serif;padding:20px 16px 100px}
+  header{display:flex;align-items:center;gap:14px;margin-bottom:24px}
+  .pole{width:14px;height:52px;border-radius:7px;background:repeating-linear-gradient(-45deg,var(--paper) 0 6px,var(--red) 6px 12px,var(--paper) 12px 18px,#2F5A8A 18px 24px);background-size:100% 34px;animation:spin 1.6s linear infinite}
+  @keyframes spin{to{background-position:0 34px}}
+  @media (prefers-reduced-motion:reduce){.pole{animation:none}}
+  h1{font:700 22px/1.1 Unbounded,sans-serif;letter-spacing:-.01em}
+  header p{color:var(--muted);font-size:13px}
+  h2{font:500 15px Unbounded,sans-serif;margin:26px 0 12px;color:var(--brass)}
+  .list{display:flex;flex-direction:column;border-top:1px solid var(--line)}
+  .opt{display:flex;justify-content:space-between;align-items:center;padding:14px 4px;border:0;border-bottom:1px solid var(--line);background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+  .opt small{display:block;color:var(--muted);font-size:13px}
+  .opt b{font-weight:700;white-space:nowrap}
+  .opt.on{color:var(--brass)}
+  .opt.on::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--brass);margin-right:-6px;position:relative;left:-10px}
+  .masters{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .m{background:var(--panel);border:1.5px solid transparent;border-radius:14px;padding:12px 6px;text-align:center;color:inherit;font:inherit;cursor:pointer}
+  .m .ava{width:48px;height:48px;border-radius:50%;margin:0 auto 6px;display:grid;place-items:center;font:700 18px Unbounded;background:var(--line);color:var(--brass)}
+  .m small{color:var(--muted);font-size:12px}
+  .m.on{border-color:var(--brass)}
+  .row{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+  .day{flex:0 0 58px;padding:10px 0;border-radius:12px;background:var(--panel);border:1.5px solid transparent;color:inherit;font:inherit;cursor:pointer}
+  .day small{display:block;color:var(--muted);font-size:12px}
+  .day b{font:700 18px Unbounded}
+  .day.on{border-color:var(--brass)}
+  .times{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  .t{padding:10px 0;border-radius:10px;background:var(--panel);border:1.5px solid transparent;color:inherit;font:600 14px Manrope;cursor:pointer}
+  .t:disabled{opacity:.3;text-decoration:line-through;cursor:default}
+  .t.on{background:var(--brass);color:var(--bg)}
+  input{width:100%;padding:14px;margin-bottom:10px;border-radius:12px;border:1.5px solid var(--line);background:var(--panel);color:var(--paper);font:inherit}
+  input:focus{outline:none;border-color:var(--brass)}
+  button:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+  .hint{color:var(--muted);font-size:13px}
+  .hidden{display:none}
+</style>
+</head>
+<body>
+<header>
+  <div class="pole" aria-hidden="true"></div>
+  <div><h1>Бритва & Ко</h1><p>Marszałkowska 1 · каждый день 10–20</p></div>
+</header>
+
+<h2>Услуга</h2>
+<div class="list" id="services"></div>
+
+<section id="s-master" class="hidden"><h2>Мастер</h2><div class="masters" id="masters"></div></section>
+<section id="s-time" class="hidden">
+  <h2>Дата и время</h2>
+  <div class="row" id="days"></div>
+  <div class="times" id="times" style="margin-top:12px"></div>
+</section>
+<section id="s-contact" class="hidden">
+  <h2>Контакты</h2>
+  <input id="name" placeholder="Имя" autocomplete="given-name">
+  <input id="phone" placeholder="Телефон" type="tel" autocomplete="tel">
+  <p class="hint">Мастер позвонит, только если что-то изменится.</p>
+</section>
+
+<script>
+const tg = window.Telegram.WebApp;
+tg.ready(); tg.expand();
+tg.setHeaderColor('#14231E'); tg.setBackgroundColor('#14231E');
+
+const SERVICES = [
+  {name:'Мужская стрижка', dur:'45 мин', price:90},
+  {name:'Стрижка + борода', dur:'75 мин', price:140},
+  {name:'Оформление бороды', dur:'30 мин', price:60},
+  {name:'Королевское бритьё', dur:'40 мин', price:80},
+  {name:'Детская стрижка', dur:'30 мин', price:60},
+];
+const MASTERS = [{name:'Артём', exp:'8 лет'},{name:'Влад', exp:'5 лет'},{name:'Марек', exp:'3 года'}];
+const HOURS = ['10:00','11:00','12:00','13:00','14:00','15:00','16:00','17:00','18:00','19:00'];
+
+let busy = [];
+try { busy = JSON.parse(atob(new URLSearchParams(location.search).get('busy').replace(/-/g,'+').replace(/_/g,'/'))); } catch(e) {}
+
+const st = {service:null, master:null, date:null, time:null};
+const $ = id => document.getElementById(id);
+const show = id => $(id).classList.remove('hidden');
+const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+
+function pick(container, el){ container.querySelectorAll('.on').forEach(x=>x.classList.remove('on')); el.classList.add('on'); tg.HapticFeedback.selectionChanged(); }
+
+SERVICES.forEach(s=>{
+  const b = document.createElement('button'); b.className='opt';
+  b.innerHTML = `<span>${s.name}<small>${s.dur}</small></span><b>${s.price} zł</b>`;
+  b.onclick = ()=>{ pick($('services'),b); st.service=s; show('s-master'); update(); };
+  $('services').append(b);
+});
+
+MASTERS.forEach(m=>{
+  const b = document.createElement('button'); b.className='m';
+  b.innerHTML = `<div class="ava">${m.name[0]}</div>${m.name}<br><small>${m.exp}</small>`;
+  b.onclick = ()=>{ pick($('masters'),b); st.master=m.name; st.time=null; show('s-time'); renderTimes(); update(); };
+  $('masters').append(b);
+});
+
+const WD = ['вс','пн','вт','ср','чт','пт','сб'];
+for(let i=0;i<14;i++){
+  const d = new Date(); d.setDate(d.getDate()+i);
+  const b = document.createElement('button'); b.className='day';
+  b.innerHTML = `<small>${i===0?'сегодня':WD[d.getDay()]}</small><b>${d.getDate()}</b>`;
+  b.onclick = ()=>{ pick($('days'),b); st.date=iso(d); st.time=null; renderTimes(); update(); };
+  $('days').append(b);
+  if(i===0){ b.classList.add('on'); st.date=iso(d); }
+}
+
+function renderTimes(){
+  $('times').innerHTML='';
+  const now = new Date(), today = iso(now);
+  HOURS.forEach(h=>{
+    const b = document.createElement('button'); b.className='t'; b.textContent=h;
+    const past = st.date===today && parseInt(h) <= now.getHours();
+    b.disabled = past || busy.includes(`${st.master}|${st.date}|${h}`);
+    b.onclick = ()=>{ pick($('times'),b); st.time=h; show('s-contact'); update(); };
+    $('times').append(b);
+  });
+}
+
+$('name').oninput = $('phone').oninput = update;
+
+function update(){
+  const ok = st.service && st.master && st.date && st.time &&
+             $('name').value.trim().length>1 && $('phone').value.replace(/\D/g,'').length>=9;
+  if(st.service){
+    tg.MainButton.setParams({text: ok ? `Записаться · ${st.service.price} zł` : 'Заполни все шаги', color:'#C9A45C', text_color:'#14231E'});
+    tg.MainButton.show();
+    ok ? tg.MainButton.enable() : tg.MainButton.disable();
+  }
+}
+
+tg.MainButton.onClick(()=>{
+  tg.HapticFeedback.notificationOccurred('success');
+  tg.sendData(JSON.stringify({
+    service: st.service.name, price: st.service.price, master: st.master,
+    date: st.date, time: st.time, name: $('name').value.trim(), phone: $('phone').value.trim()
+  }));
+});
+</script>
+</body>
+</html>
